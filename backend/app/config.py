@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     LLM_API_KEY: str = ""
     LLM_MODEL: str = "gpt-4o-mini"
     LLM_RATE_LIMIT_PER_HOUR: int = 30
+    LLM_MAX_TOKENS: int = 1500
+    LLM_MAX_HISTORY_MESSAGES: int = 20
     MODERATION_ENABLED: bool = True
     MODERATION_THRESHOLD: float = 0.5
     MODERATION_THRESHOLD_OVERRIDES: str = ""
