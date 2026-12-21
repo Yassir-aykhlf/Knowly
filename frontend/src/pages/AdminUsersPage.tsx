@@ -3,9 +3,9 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 
 import Avatar from '../components/Avatar'
 import Modal from '../components/Modal'
-import NavIcon from '../components/NavIcon'
 import Pager from '../components/Pager'
 import { EmptyState, ErrorState, SkeletonRows } from '../components/StateBlocks'
+import UserSearchBar from '../components/UserSearchBar'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { api, ApiError } from '../lib/api'
@@ -15,7 +15,6 @@ import { USERNAME_RE } from '../lib/validation'
 const LIMIT = 20
 const SEARCH_MAX = 254
 const BIO_MAX = 500
-const SEARCH_DELAY_MS = 300
 
 type RoleFilter = '' | 'user' | 'admin'
 
@@ -67,7 +66,6 @@ function UserAdmin({ me }: { me: User }) {
   const q = (searchParams.get('q') ?? '').slice(0, SEARCH_MAX)
   const role = parseRole(searchParams.get('role'))
 
-  const [draft, setDraft] = useState(q)
   const [data, setData] = useState<UserPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -82,17 +80,6 @@ function UserAdmin({ me }: { me: User }) {
     if (merged.page > 1) params.page = String(merged.page)
     setSearchParams(params, { replace })
   }
-
-  useEffect(() => {
-    setDraft((current) => (current.trim() === q ? current : q))
-  }, [q])
-
-  useEffect(() => {
-    const value = draft.trim()
-    if (value === q) return
-    const timer = window.setTimeout(() => updateParams({ q: value, page: 1 }, true), SEARCH_DELAY_MS)
-    return () => window.clearTimeout(timer)
-  }, [draft, q])
 
   useEffect(() => {
     let ignore = false
@@ -167,14 +154,16 @@ function UserAdmin({ me }: { me: User }) {
       </header>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full lg:max-w-[380px]">
-          <label htmlFor="admin-users-search" className="sr-only">Search by username or email</label>
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">
-            <NavIcon name="search" size={18} />
-          </span>
-          <input id="admin-users-search" type="search" value={draft} maxLength={SEARCH_MAX}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="Search by username or email" autoComplete="off" className="ah-input pl-10" />
+        <div className="w-full lg:max-w-[380px]">
+          <UserSearchBar
+            id="admin-users-search"
+            value={q}
+            onSearch={(value) => updateParams({ q: value, page: 1 }, true)}
+            maxLength={SEARCH_MAX}
+            placeholder="Search by username or email"
+            label="Search by username or email"
+            inputClassName="ah-input pl-10"
+          />
         </div>
         <div role="group" aria-label="Filter by role" className="ah-seg self-start">
           {ROLE_FILTERS.map((option) => (

@@ -15,7 +15,7 @@ import AttachmentList from '../components/AttachmentList';
 import MarkdownBody from '../components/MarkdownBody';
 import ModerationBanner from '../components/ModerationBanner';
 import BackButton from '../components/BackButton';
-import { AnswerStatus } from '../components/QuestionCard';
+import SimilarQuestionsList from '../components/SimilarQuestionsList';
 import { EmptyState, ErrorState } from '../components/StateBlocks';
 import { useSimilarQuestions } from '../hooks/useSimilarQuestions';
 import type { Question } from '../lib/types';
@@ -445,38 +445,13 @@ export default function QuestionForm({ id }: { id: string | undefined }) {
 
 				<aside className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
 					{!isEdit && (
-						<section className="ah-card p-4 lg:p-5" aria-live="polite">
-							<h2 className="ah-overline mb-2">Similar questions</h2>
-							{!similar.enabled ? (
-								<p className="text-body-sm leading-relaxed text-ink-muted">
-									Start typing a title and existing questions that match will show up here.
-								</p>
-							) : similar.items === null ? (
-								<div className="space-y-2.5 py-1" role="status" aria-label="Looking for similar questions">
-									<div className="ah-skeleton h-3.5 w-full" />
-									<div className="ah-skeleton h-3.5 w-4/5" />
-									<div className="ah-skeleton h-3.5 w-3/5" />
-								</div>
-							) : similar.items.length === 0 ? (
-								<p className="text-body-sm leading-relaxed text-ink-muted">
-									No existing question matches this title. Looks like a new one.
-								</p>
-							) : (
-								<ul className="-mx-2">
-									{similar.items.map((item) => (
-										<li key={item.id}>
-											<Link
-												to={`/questions/${item.id}`}
-												className="flex flex-col items-start gap-1.5 rounded-lg px-2 py-2 no-underline transition-colors hover:bg-accent-wash"
-											>
-												<span className="break-words text-body font-medium leading-snug text-ink">{item.title}</span>
-												<AnswerStatus count={item.answer_count} accepted={item.has_accepted_answer} />
-											</Link>
-										</li>
-									))}
-								</ul>
-							)}
-						</section>
+						<SimilarQuestionsList
+							enabled={similar.enabled}
+							items={similar.items}
+							variant="sidebar"
+							idleText="Start typing a title and existing questions that match will show up here."
+							emptyText="No existing question matches this title. Looks like a new one."
+						/>
 					)}
 
 					<section className="ah-card p-4 lg:p-5">

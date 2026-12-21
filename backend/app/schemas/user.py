@@ -33,7 +33,7 @@ class UserMeOut(BaseModel):
 
 
 class Users(BaseModel):
-    items: list[UserMeOut] | None
+    items: list[UserMeOut]
     total: int
     page: int
     limit: int
@@ -70,7 +70,7 @@ class AuthorOut(BaseModel):
         return cls(
             id=user.id,
             username=user.username,
-            avatar_url=user.avatar_path,
+            avatar_url=None if user.is_anonymized else user.avatar_path,
             is_anonymized=user.is_anonymized,
         )
 

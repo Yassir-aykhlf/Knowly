@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.session import Session
@@ -13,14 +13,12 @@ from app.schemas.admin_users import (
     AdminUsersPage,
 )
 
-from app.schemas.user import UserMeOut
-
 from app.services.account import (
     anonymize_account,
     ensure_admin_removable,
     lock_admin_management,
 )
-
+from app.services.search import search_users
 from app.services.user import update_user_profile
 
 
@@ -31,64 +29,16 @@ async def list_admin_users(
     q: str | None = None,
     role: str | None = None,
 ) -> AdminUsersPage:
-
-    conditions = [
-        User.is_anonymized.is_(False)
-    ]
-
-    if q and q.strip():
-        escaped = (
-            q.strip()
-            .replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_")
-        )
-
-        pattern = f"%{escaped}%"
-
-        conditions.append(
-            or_(
-                User.username.ilike(
-                    pattern,
-                    escape="\\",
-                ),
-                User.email.ilike(
-                    pattern,
-                    escape="\\",
-                ),
-            )
-        )
-
-    if role is not None:
-        conditions.append(User.role == role)
-
-    count_stmt = (
-        select(func.count())
-        .select_from(User)
-        .where(*conditions)
+    items, total = await search_users(
+        db,
+        page=page,
+        limit=limit,
+        q=q,
+        role=role,
+        include_email=True,
     )
-
-    total = (
-        await db.execute(count_stmt)
-    ).scalar_one()
-
-    stmt = (
-        select(User)
-        .where(*conditions)
-        .order_by(User.username, User.id)
-        .offset((page - 1) * limit)
-        .limit(limit)
-    )
-
-    users = (
-        await db.execute(stmt)
-    ).scalars().all()
-
     return AdminUsersPage(
-        items=[
-            UserMeOut.from_user(user)
-            for user in users
-        ],
+        items=items,
         total=total,
         page=page,
         limit=limit,
