@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
 
 from app.db.session import get_db
 from app.models.session import Session
@@ -13,7 +12,7 @@ from app.schemas.user import (
     UserMeOut,
     UserProfileOut,
     Users,
-    UserPublicOut
+    UserPublicOut,
 )
 from app.services.auth import (
     change_password,
@@ -22,6 +21,7 @@ from app.services.auth import (
 )
 from app.services.avatar import remove_avatar, upload_avatar
 from app.services.heartbeat import update_last_seen
+from app.services.search import search_users
 from app.services.session import get_current_session, SESSION_COOKIE_NAME
 from app.services.account import delete_account
 from app.services.user import (
@@ -46,26 +46,26 @@ async def get_all_users(
     q: str | None = Query(default=None, max_length=50),
     db: AsyncSession = Depends(get_db),
 ) -> Users:
-    conditions = [User.is_anonymized.is_(False)]
-    if q and q.strip():
-        escaped = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        conditions.append(User.username.ilike(f"%{escaped}%", escape="\\"))
-
-    count_stmt = select(func.count()).select_from(User).where(*conditions)
-    count = (await db.execute(count_stmt)).scalar_one()
-
-    stmt = (
-        select(User)
-        .where(*conditions)
-        .order_by(User.username)
-        .offset((page - 1) * limit)
-        .limit(limit)
+    items, total = await search_users(
+        db,
+        page=page,
+        limit=limit,
+        q=q,
+        include_email=False,
+        exclude_anonymized=True,
     )
-    users = (await db.execute(stmt)).scalars().all()
-
     return Users(
-        items=[UserPublicOut.from_user(u) for u in users],
-        total=count,
+        items=[
+            UserPublicOut(
+                id=item.id,
+                username=item.username,
+                bio=item.bio,
+                avatar_url=item.avatar_url,
+                created_at=item.created_at,
+            )
+            for item in items
+        ],
+        total=total,
         page=page,
         limit=limit,
     )

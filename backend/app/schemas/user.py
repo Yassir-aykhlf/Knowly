@@ -21,7 +21,7 @@ class UserMeOut(BaseModel):
     def from_user(cls, user: User) -> "UserMeOut":
         return cls(
             id=user.id,
-            email= user.email,
+            email=user.email,
             username=user.username,
             bio=user.bio,
             avatar_url=user.avatar_path,
@@ -86,7 +86,7 @@ class AuthorOut(BaseModel):
         return cls(
             id=user.id,
             username=user.username,
-            avatar_url=user.avatar_path,
+            avatar_url=None if user.is_anonymized else user.avatar_path,
             is_anonymized=user.is_anonymized,
         )
 

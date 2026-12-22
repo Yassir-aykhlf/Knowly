@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import NavIcon from '../components/NavIcon'
 import Pager from '../components/Pager'
-import QuestionCard, { AnswerStatus } from '../components/QuestionCard'
+import QuestionCard from '../components/QuestionCard'
+import SimilarQuestionsList from '../components/SimilarQuestionsList'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/StateBlocks'
 import { useSimilarQuestions } from '../hooks/useSimilarQuestions'
 import { api } from '../lib/api'
@@ -101,35 +102,12 @@ function AskBox() {
         </div>
       </div>
 
-      {similar.enabled && (
-        <div className="border-t border-line bg-surface-raised px-4 py-3.5 lg:px-5" aria-live="polite">
-          <p className="ah-overline mb-1.5">Similar questions</p>
-          {similar.items === null ? (
-            <div className="space-y-2.5 py-1.5" role="status" aria-label="Looking for similar questions">
-              <div className="ah-skeleton h-3.5 w-4/5" />
-              <div className="ah-skeleton h-3.5 w-3/5" />
-            </div>
-          ) : similar.items.length === 0 ? (
-            <p className="py-1 text-body text-ink-muted">
-              Nothing similar yet. Yours would be the first.
-            </p>
-          ) : (
-            <ul>
-              {similar.items.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    to={`/questions/${item.id}`}
-                    className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2 no-underline transition-colors hover:bg-accent-wash"
-                  >
-                    <span className="min-w-0 break-words text-body font-medium text-ink">{item.title}</span>
-                    <AnswerStatus count={item.answer_count} accepted={item.has_accepted_answer} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <SimilarQuestionsList
+        enabled={similar.enabled}
+        items={similar.items}
+        variant="inline"
+        emptyText="Nothing similar yet. Yours would be the first."
+      />
     </form>
   )
 }

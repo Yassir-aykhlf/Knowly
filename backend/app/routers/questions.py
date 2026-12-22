@@ -1,21 +1,18 @@
 from app.models.answer import Answer
 from app.models.question import Question
 from app.models.user import User
-from app.models.vote import Vote
 from app.services.questions import build_question_out, clean_question_fields, load_viewable_question
 from app.services.auth import get_current_user, get_optional_user
-from app.schemas.common import excerpt
-from app.schemas.user import AuthorOut
-from app.schemas.question import AcceptAnswerIn, AcceptAnswerOut, QuestionCreateIn, QuestionOut, QuestionPage, QuestionListItem
+from app.schemas.question import AcceptAnswerIn, AcceptAnswerOut, QuestionCreateIn, QuestionOut, QuestionPage
 from app.db.session import get_db
-from app.services.content import delete_comments_for, delete_votes_for, load_owned, visible_filter,  vote_totals
+from app.services.content import delete_comments_for, delete_votes_for, load_owned
 from app.services.moderation import screen_and_stage
-from sqlalchemy.orm import selectinload
+from app.services.search import list_question_cards
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import APIRouter, Depends, status, Query, Response
 from typing import Literal
 from uuid import UUID
-from sqlalchemy import select, func, exists, update, delete
+from sqlalchemy import select, update, delete
 from app.services.files import delete_attachments_for, delete_file
 from fastapi import HTTPException
 from app.services import files
@@ -169,77 +166,14 @@ async def list_questions(
     viewer: User | None = Depends(get_optional_user),  # None when logged out
 ):
     """get (question list into QuestionPage as QuestionListItem) request handler"""
-    # Conditions shared by the count and the page query
-    conditions = [visible_filter(Question, viewer)]
-    if sort == "unanswered":
-        # Plain "approved", not visible_filter: otherwise an answerer's own
-        # pending answer would hide the question from them.
-        conditions.append(
-            ~exists().where(
-                Answer.question_id == Question.id,
-                Answer.moderation_status == "approved",
-            )
-        )
-
-    total = await db.scalar(
-        select(func.count()).select_from(Question).where(*conditions)
+    items, total = await list_question_cards(
+        db,
+        viewer=viewer,
+        status="unanswered" if sort == "unanswered" else None,
+        sort="votes" if sort == "votes" else "newest",
+        page=page,
+        limit=limit,
     )
-
-    stmt = select(Question).where(
-        *conditions).options(selectinload(Question.author))
-
-    if sort == "votes":
-        vote_sum = (
-            select(
-                Vote.target_id.label("question_id"),
-                func.sum(Vote.value).label("score"),
-            )
-            .where(Vote.target_type == "question")
-            .group_by(Vote.target_id)
-            .subquery()
-        )
-        stmt = stmt.outerjoin(
-            vote_sum, vote_sum.c.question_id == Question.id
-        ).order_by(
-            func.coalesce(vote_sum.c.score, 0).desc(),
-            Question.created_at.desc(),
-            Question.id.desc(),  # tie-breaker
-        )
-    else:  # newest and unanswered
-        stmt = stmt.order_by(Question.created_at.desc(), Question.id.desc())
-
-    result = await db.scalars(stmt.offset((page - 1) * limit).limit(limit))
-    questions = result.all()
-
-    # Card numbers for this page's ids only
-    ids = [q.id for q in questions]
-
-    answer_counts = {}
-    if ids:
-        rows = await db.execute(
-            select(Answer.question_id, func.count())
-            .where(Answer.question_id.in_(ids), Answer.moderation_status == "approved")
-            .group_by(Answer.question_id)
-        )
-        answer_counts = dict(rows.all())
-
-    vtotals = await vote_totals(db=db, target_type="question", ids=ids)
-
-    items = [
-        QuestionListItem(
-            id=q.id,
-            title=q.title,
-            excerpt=excerpt(q.body),
-            tags=q.tags,
-            author=AuthorOut.from_user(q.author),
-            vote_total=vtotals.get(q.id, 0),
-            answer_count=answer_counts.get(q.id, 0),
-            created_at=q.created_at,
-            view_count=q.view_count,
-            has_accepted_answer=True,
-        )
-        for q in questions
-    ]
     return QuestionPage(items=items, total=total, page=page, limit=limit)
 
 

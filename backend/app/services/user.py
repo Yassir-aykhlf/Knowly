@@ -11,17 +11,16 @@ from app.models.question import Question
 from app.models.user import User
 from app.schemas.common import excerpt
 from app.schemas.user import (
-    AuthorOut,
     FriendshipStateOut,
     ProfileAnswerOut,
     ProfileAnswerPage,
-    ProfileQuestionOut,
     ProfileQuestionPage,
     ProfileUpdateIn,
     UserProfileOut,
 )
 from app.services.content import visible_filter, vote_totals
 from app.services.friends import friendship_state_for
+from app.services.search import list_question_cards
 
 
 async def get_target_user(
@@ -203,96 +202,16 @@ async def get_user_questions(
     page: int,
     limit: int,
 ) -> ProfileQuestionPage:
-    stmt = (
-        select(func.count())
-        .select_from(Question)
-        .where(
-            Question.author_id == target.id,
-            visible_filter(Question, viewer),
-        )
-    )
-
-    result = await db.execute(stmt)
-    total = result.scalar_one()
-
-    offset = (page - 1) * limit
-
-    stmt = (
-        select(Question)
-        .where(
-            Question.author_id == target.id,
-            visible_filter(Question, viewer),
-        )
-        .order_by(
-            Question.created_at.desc(),
-            Question.id.desc(),
-        )
-        .offset(offset)
-        .limit(limit)
-    )
-
-    result = await db.execute(stmt)
-    questions = result.scalars().all()
-
-    question_ids = [question.id for question in questions]
-
-    answer_counts: dict[uuid.UUID, int] = {}
-
-    if question_ids:
-        stmt = (
-            select(Answer.question_id, func.count())
-            .where(
-                Answer.question_id.in_(question_ids),
-                Answer.moderation_status == "approved",
-            )
-            .group_by(Answer.question_id)
-        )
-
-        result = await db.execute(stmt)
-        rows = result.all()
-
-        answer_counts = {
-            question_id: count
-            for question_id, count in rows
-        }
-
-    question_votes: dict[uuid.UUID, int] = await vote_totals(
+    items, total = await list_question_cards(
         db,
-        "question",
-        question_ids,
+        viewer=viewer,
+        author_id=target.id,
+        sort="newest",
+        page=page,
+        limit=limit,
     )
-
-    author = AuthorOut(
-        id=target.id,
-        username=target.username,
-        avatar_url=(
-            None if target.is_anonymized else target.avatar_path
-        ),
-        is_anonymized=target.is_anonymized,
-    )
-
-    cards = []
-
-    for question in questions:
-        card = ProfileQuestionOut(
-            id=question.id,
-            title=question.title,
-            excerpt=excerpt(question.body),
-            tags=question.tags,
-            author=author,
-            vote_total=question_votes.get(question.id, 0),
-            answer_count=answer_counts.get(question.id, 0),
-            view_count=question.view_count,
-            has_accepted_answer=(
-                question.accepted_answer_id is not None
-            ),
-            created_at=question.created_at,
-        )
-
-        cards.append(card)
-
     return ProfileQuestionPage(
-        items=cards,
+        items=items,
         total=total,
         page=page,
         limit=limit,

@@ -172,7 +172,7 @@ function Chat({ id }: { id: string }) {
               <p className="ah-empty-text">
                 {conversation.question
                   ? 'Ask for help drafting an answer to the linked question.'
-                  : 'Ask a question to start the conversation.'}
+                  : 'Ask a software engineering question to start the conversation.'}
               </p>
             </div>
           )}
@@ -226,7 +226,7 @@ function Chat({ id }: { id: string }) {
           <div className="ah-composer">
             <label htmlFor="ai-message" className="sr-only">Your message</label>
             <textarea id="ai-message" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={handleKeyDown}
-              disabled={sending || !conversation} maxLength={8000} rows={1} placeholder="Ask the assistant…" />
+              disabled={sending || !conversation} maxLength={8000} rows={1} placeholder="Ask a software engineering question…" />
             {sending ? (
               <button type="button" onClick={() => controller.current?.abort()} className="ah-btn bg-tag-ink text-white hover:opacity-90">Stop</button>
             ) : (
@@ -234,7 +234,7 @@ function Chat({ id }: { id: string }) {
             )}
           </div>
           <p className="mt-2 text-center text-meta text-ink-faint">
-            AI replies can be wrong. Check them before you rely on them.
+            Software engineering questions only. AI replies can be wrong. Check them before you rely on them.
           </p>
         </div>
       </form>

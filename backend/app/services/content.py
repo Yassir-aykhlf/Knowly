@@ -53,6 +53,15 @@ async def load_owned(db: AsyncSession, model, obj_id: uuid.UUID, user, kind: str
     return obj
 
 
+def vote_totals_subquery(target_type: str):
+    return (
+        select(Vote.target_id, func.sum(Vote.value).label("total"))
+        .where(Vote.target_type == target_type)
+        .group_by(Vote.target_id)
+        .subquery()
+    )
+
+
 async def vote_totals(db: AsyncSession, target_type: str, ids: list) -> dict:
     totals = {target_id: 0 for target_id in ids}
     if not ids:

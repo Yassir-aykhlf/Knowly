@@ -88,7 +88,7 @@ export default function AiPage() {
           {conversations === null && !error && <SkeletonRows count={4} />}
           {conversations?.length === 0 && (
             <div className="px-2 pt-2">
-              <EmptyState title="No conversations yet">Start a chat to get help with your questions.</EmptyState>
+              <EmptyState title="No conversations yet">Start a chat to get help with software engineering questions.</EmptyState>
             </div>
           )}
           <ul className="space-y-0.5">
@@ -148,7 +148,7 @@ export function AiEmptyPane() {
           <NavIcon name="ai" size={24} />
         </span>
         <p className="ah-empty-title">Pick a conversation</p>
-        <p className="ah-empty-text">Choose a chat from the list, or start a new one to ask the assistant.</p>
+        <p className="ah-empty-text">Choose a chat from the list, or start a new one to ask a software engineering question.</p>
       </div>
     </div>
   )

@@ -82,11 +82,14 @@ async def _request_stream(api_key: str, payload: dict) -> AsyncIterator[str]:
 
 
 def _openai_stream(messages: list[ChatMessage]) -> AsyncIterator[str]:
-    return _request_stream(settings.LLM_API_KEY, {
+    payload = {
         "model": settings.LLM_MODEL,
         "stream": True,
         "messages": [asdict(message) for message in messages],
-    })
+    }
+    if settings.LLM_MAX_TOKENS > 0:
+        payload["max_completion_tokens"] = settings.LLM_MAX_TOKENS
+    return _request_stream(settings.LLM_API_KEY, payload)
 
 
 PROVIDERS: dict[str, Callable[[list[ChatMessage]], AsyncIterator[str]]] = {
