@@ -18,6 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
 from app.services.security import verify_password
+from app.services.identity import normalize_email
 
 
 GOOGLE_STATE_COOKIE = "knowly_google_state"
@@ -229,7 +230,7 @@ def google_identity(userinfo: dict) -> tuple[str, str] | None:
     ):
         return None
 
-    return subject, email.strip().lower()
+    return subject, normalize_email(email)
 
 
 async def unique_google_username(
@@ -310,23 +311,13 @@ async def resolve_google_account(
 
     username = await unique_google_username(db, email)
 
-    role = (
-        "admin"
-        if (
-            settings.INITIAL_ADMIN_EMAIL
-            and email.lower()
-            == settings.INITIAL_ADMIN_EMAIL.lower()
-        )
-        else "user"
-    )
-
     user = User(
         username=username,
         email=email,
         password_hash=None,
         oauth_provider="google",
         oauth_subject=subject,
-        role=role,
+        role="user",
     )
 
     db.add(user)
@@ -375,7 +366,7 @@ async def link_google_account(
                 "message": "Google linking has expired. Please start again.",
             },
         )
-
+    email = normalize_email(email)
     result = await db.execute(
         select(User)
         .where(User.email == email)

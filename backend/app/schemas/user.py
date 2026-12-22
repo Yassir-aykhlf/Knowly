@@ -31,9 +31,25 @@ class UserMeOut(BaseModel):
             has_password=user.password_hash is not None,
         )
 
+class UserPublicOut(BaseModel):
+    id: uuid.UUID
+    username: str
+    bio: str | None
+    avatar_url: str | None
+    created_at: UtcDateTime
+
+    @classmethod
+    def from_user(cls, user: User) -> "UserPublicOut":
+        return cls(
+            id=user.id,
+            username=user.username,
+            bio=user.bio,
+            avatar_url=user.avatar_path,
+            created_at=user.created_at,
+        )
 
 class Users(BaseModel):
-    items: list[UserMeOut]
+    items: list[UserPublicOut]
     total: int
     page: int
     limit: int

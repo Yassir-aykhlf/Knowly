@@ -11,6 +11,7 @@ from app.schemas.admin_users import (
     AdminRoleUpdateIn,
     AdminUserUpdateIn,
     AdminUsersPage,
+    AdminUserOut,
 )
 
 from app.services.account import (
@@ -36,9 +37,21 @@ async def list_admin_users(
         q=q,
         role=role,
         include_email=True,
+        exclude_anonymized=True,
     )
     return AdminUsersPage(
-        items=items,
+        items=[
+            AdminUserOut(
+                id=item.id,
+                username=item.username,
+                bio=item.bio,
+                avatar_url=item.avatar_url,
+                created_at=item.created_at,
+                email=item.email,
+                role=item.role,
+            )
+            for item in items
+        ],
         total=total,
         page=page,
         limit=limit,

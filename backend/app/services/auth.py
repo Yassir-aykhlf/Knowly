@@ -3,7 +3,6 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
 from app.db.session import get_db
 from app.models.session import Session
 from app.models.user import User
@@ -20,6 +19,7 @@ from app.services.session import (
     delete_session,
     get_optional_session,
 )
+from app.services.identity import normalize_email
 
 
 async def get_optional_user(
@@ -72,9 +72,10 @@ async def register_user(
     db: AsyncSession,
     data: RegisterIn,
 ) -> tuple[User, str]:
+    email = normalize_email(data.email)
     stmt = select(User).where(
         (User.username == data.username)
-        | (User.email == data.email)
+        | (User.email == email)
     )
 
     result = await db.execute(stmt)
@@ -83,7 +84,7 @@ async def register_user(
     fields = {}
 
     for user in users:
-        if user.email == data.email:
+        if user.email == email:
             fields["email"] = "Email already registered"
 
         if user.username == data.username:
@@ -99,23 +100,13 @@ async def register_user(
             },
         )
 
-    role = (
-        "admin"
-        if (
-            settings.INITIAL_ADMIN_EMAIL
-            and str(data.email).lower()
-            == settings.INITIAL_ADMIN_EMAIL.lower()
-        )
-        else "user"
-    )
-
     hashed_password = hash_password(data.password)
 
     user = User(
-        email=data.email,
+        email=email,
         username=data.username,
         password_hash=hashed_password,
-        role=role,
+        role="user",
     )
 
     db.add(user)
@@ -126,11 +117,11 @@ async def register_user(
         if getattr(exc.orig, "sqlstate", None) != "23505":
             raise
         conflicts = (await db.scalars(select(User).where(
-            (User.email == data.email) | (User.username == data.username)
+            (User.email == email) | (User.username == data.username)
         ))).all()
         fields = {}
         for existing in conflicts:
-            if existing.email == data.email:
+            if existing.email == email:
                 fields["email"] = "Email already registered"
             if existing.username == data.username:
                 fields["username"] = "Username already taken"
@@ -151,7 +142,8 @@ async def login_user(
     db: AsyncSession,
     data: LoginIn,
 ) -> tuple[User, str]:
-    stmt = select(User).where(User.email == data.email)
+    email = normalize_email(data.email)
+    stmt = select(User).where(User.email == email)
 
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()

@@ -9,7 +9,7 @@ import UserSearchBar from '../components/UserSearchBar'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { api, ApiError } from '../lib/api'
-import type { User, UserPage } from '../lib/types'
+import type { User, AdminUser, AdminUserPage } from '../lib/types'
 import { USERNAME_RE } from '../lib/validation'
 
 const LIMIT = 20
@@ -24,7 +24,7 @@ const ROLE_FILTERS: { value: RoleFilter; label: string }[] = [
   { value: 'admin', label: 'Admins' },
 ]
 
-type Action = { kind: 'edit' | 'role' | 'delete'; target: User }
+type Action = { kind: 'edit' | 'role' | 'delete'; target: AdminUser }
 
 function parsePage(value: string | null): number {
   const n = Number(value)
@@ -66,7 +66,7 @@ function UserAdmin({ me }: { me: User }) {
   const q = (searchParams.get('q') ?? '').slice(0, SEARCH_MAX)
   const role = parseRole(searchParams.get('role'))
 
-  const [data, setData] = useState<UserPage | null>(null)
+  const [data, setData] = useState<AdminUserPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -88,7 +88,7 @@ function UserAdmin({ me }: { me: User }) {
     const query = new URLSearchParams({ page: String(page), limit: String(LIMIT) })
     if (q) query.set('q', q)
     if (role) query.set('role', role)
-    api.get<UserPage>(`/admin/users?${query.toString()}`)
+    api.get<AdminUserPage>(`/admin/users?${query.toString()}`)
       .then((result) => { if (!ignore) setData(result) })
       .catch((err: unknown) => {
         if (ignore) return
@@ -209,7 +209,7 @@ function UserAdmin({ me }: { me: User }) {
 }
 
 type RowProps = {
-  item: User
+  item: AdminUser
   isMe: boolean
   disabled: boolean
   onAction: (kind: Action['kind']) => void
@@ -257,9 +257,9 @@ function UserRow({ item, isMe, disabled, onAction }: RowProps) {
   )
 }
 
-type DialogProps = { target: User; onClose: () => void }
+type DialogProps = { target: AdminUser; onClose: () => void }
 
-function EditUserDialog({ target, onClose, onSaved }: DialogProps & { onSaved: (user: User) => void }) {
+function EditUserDialog({ target, onClose, onSaved }: DialogProps & { onSaved: (user: AdminUser) => void }) {
   const [username, setUsername] = useState(target.username)
   const [bio, setBio] = useState(target.bio ?? '')
   const [errors, setErrors] = useState<{ username?: string; bio?: string; form?: string }>({})
@@ -283,7 +283,7 @@ function EditUserDialog({ target, onClose, onSaved }: DialogProps & { onSaved: (
     if (usernameChanged) body.username = username
     if (bioChanged) body.bio = bio
     try {
-      onSaved(await api.patch<User>(`/admin/users/${target.id}`, body))
+      onSaved(await api.patch<AdminUser>(`/admin/users/${target.id}`, body))
     } catch (err) {
       const fields = err instanceof ApiError ? err.fields : undefined
       setErrors(fields && (fields.username || fields.bio)
@@ -329,7 +329,7 @@ function EditUserDialog({ target, onClose, onSaved }: DialogProps & { onSaved: (
   )
 }
 
-function RoleDialog({ target, onClose, onSaved }: DialogProps & { onSaved: (user: User) => void }) {
+function RoleDialog({ target, onClose, onSaved }: DialogProps & { onSaved: (user: AdminUser) => void }) {
   const promote = target.role !== 'admin'
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -339,7 +339,7 @@ function RoleDialog({ target, onClose, onSaved }: DialogProps & { onSaved: (user
     setBusy(true)
     setError('')
     try {
-      onSaved(await api.patch<User>(`/admin/users/${target.id}/role`, { role: promote ? 'admin' : 'user' }))
+      onSaved(await api.patch<AdminUser>(`/admin/users/${target.id}/role`, { role: promote ? 'admin' : 'user' }))
     } catch (err) {
       setError(errorText(err, 'Could not change the role.'))
       setBusy(false)

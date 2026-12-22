@@ -12,6 +12,7 @@ from app.schemas.user import (
     UserMeOut,
     UserProfileOut,
     Users,
+    UserPublicOut,
 )
 from app.services.auth import (
     change_password,
@@ -45,8 +46,29 @@ async def get_all_users(
     q: str | None = Query(default=None, max_length=50),
     db: AsyncSession = Depends(get_db),
 ) -> Users:
-    items, total = await search_users(db, page=page, limit=limit, q=q)
-    return Users(items=items, total=total, page=page, limit=limit)
+    items, total = await search_users(
+        db,
+        page=page,
+        limit=limit,
+        q=q,
+        include_email=False,
+        exclude_anonymized=True,
+    )
+    return Users(
+        items=[
+            UserPublicOut(
+                id=item.id,
+                username=item.username,
+                bio=item.bio,
+                avatar_url=item.avatar_url,
+                created_at=item.created_at,
+            )
+            for item in items
+        ],
+        total=total,
+        page=page,
+        limit=limit,
+    )
 
 @router.get(
     "/me",

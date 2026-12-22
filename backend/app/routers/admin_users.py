@@ -11,9 +11,8 @@ from app.schemas.admin_users import (
     AdminRoleUpdateIn,
     AdminUserUpdateIn,
     AdminUsersPage,
+    AdminUserOut
 )
-
-from app.schemas.user import UserMeOut
 
 from app.services.auth import require_admin
 
@@ -58,32 +57,32 @@ async def list_users(
 
 @router.get(
     "/{target_id}",
-    response_model=UserMeOut,
+    response_model=AdminUserOut,
 )
 async def get_user(
     target_id: uuid.UUID,
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
-) -> UserMeOut:
+) -> AdminUserOut:
 
     target = await get_admin_target(
         db,
         target_id,
     )
 
-    return UserMeOut.from_user(target)
+    return AdminUserOut.from_user(target)
 
 
 @router.patch(
     "/{target_id}",
-    response_model=UserMeOut,
+    response_model=AdminUserOut,
 )
 async def update_user(
     target_id: uuid.UUID,
     data: AdminUserUpdateIn,
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
-) -> UserMeOut:
+) -> AdminUserOut:
 
     target = await admin_update_user(
         db,
@@ -92,19 +91,19 @@ async def update_user(
         data,
     )
 
-    return UserMeOut.from_user(target)
+    return AdminUserOut.from_user(target)
 
 
 @router.patch(
     "/{target_id}/role",
-    response_model=UserMeOut,
+    response_model=AdminUserOut,
 )
 async def update_role(
     target_id: uuid.UUID,
     data: AdminRoleUpdateIn,
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
-) -> UserMeOut:
+) -> AdminUserOut:
 
     target = await admin_update_role(
         db,
@@ -113,7 +112,7 @@ async def update_role(
         data,
     )
 
-    return UserMeOut.from_user(target)
+    return AdminUserOut.from_user(target)
 
 
 @router.delete(

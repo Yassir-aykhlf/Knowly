@@ -52,13 +52,24 @@ async def test_register_conflict_reports_each_field(client, factory):
     assert "email" in fields and "username" in fields
 
 
-async def test_register_admin_bootstrap_by_email(client, monkeypatch):
+async def test_registration_never_grants_admin(client, monkeypatch):
     from app.config import settings
 
-    monkeypatch.setattr(settings, "INITIAL_ADMIN_EMAIL", "boss@example.com")
+    monkeypatch.setattr(
+        settings,
+        "INITIAL_ADMIN_EMAIL",
+        "boss@example.com",
+    )
+
     r = await client.post(
         "/api/auth/register",
-        json={"email": "boss@example.com", "username": "boss", "password": "Passw0rd1"},
+        json={
+            "email": "BoSs@example.com",
+            "username": "boss",
+            "password": "Passw0rd1",
+        },
     )
+
     assert r.status_code == 201
-    assert r.json()["role"] == "admin"
+    assert r.json()["role"] == "user"
+    assert r.json()["email"] == "boss@example.com"
