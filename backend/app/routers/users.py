@@ -13,6 +13,7 @@ from app.schemas.user import (
     UserMeOut,
     UserProfileOut,
     Users,
+    UserPublicOut
 )
 from app.services.auth import (
     change_password,
@@ -45,7 +46,7 @@ async def get_all_users(
     q: str | None = Query(default=None, max_length=50),
     db: AsyncSession = Depends(get_db),
 ) -> Users:
-    conditions = []
+    conditions = [User.is_anonymized.is_(False)]
     if q and q.strip():
         escaped = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         conditions.append(User.username.ilike(f"%{escaped}%", escape="\\"))
@@ -63,7 +64,7 @@ async def get_all_users(
     users = (await db.execute(stmt)).scalars().all()
 
     return Users(
-        items=[UserMeOut.from_user(u) for u in users],
+        items=[UserPublicOut.from_user(u) for u in users],
         total=count,
         page=page,
         limit=limit,

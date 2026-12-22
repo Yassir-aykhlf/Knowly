@@ -32,8 +32,10 @@ class Settings(BaseSettings):
     MODERATION_THRESHOLD: float = 0.5
     MODERATION_THRESHOLD_OVERRIDES: str = ""
 
-    # Admin 
+    # Admin
     INITIAL_ADMIN_EMAIL: str = ""
+    INITIAL_ADMIN_USERNAME: str = ""
+    INITIAL_ADMIN_PASSWORD: str = ""
 
     # Storage 
     UPLOAD_MAX_BYTES: int = 5_242_880

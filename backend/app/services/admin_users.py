@@ -11,9 +11,8 @@ from app.schemas.admin_users import (
     AdminRoleUpdateIn,
     AdminUserUpdateIn,
     AdminUsersPage,
+    AdminUserOut
 )
-
-from app.schemas.user import UserMeOut
 
 from app.services.account import (
     anonymize_account,
@@ -86,7 +85,7 @@ async def list_admin_users(
 
     return AdminUsersPage(
         items=[
-            UserMeOut.from_user(user)
+            AdminUserOut.from_user(user)
             for user in users
         ],
         total=total,

@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REQUIRED=(DATABASE_URL SECRET_KEY POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB FRONTEND_ORIGIN)
-
+REQUIRED=(
+    DATABASE_URL
+    SECRET_KEY
+    POSTGRES_USER
+    POSTGRES_PASSWORD
+    POSTGRES_DB
+    FRONTEND_ORIGIN
+    INITIAL_ADMIN_EMAIL
+)
 missing=()
 for var in "${REQUIRED[@]}"; do
   [[ -z "${!var:-}" ]] && missing+=("$var")

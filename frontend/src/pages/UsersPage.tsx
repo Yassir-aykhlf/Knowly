@@ -6,7 +6,7 @@ import Pager from '../components/Pager'
 import { EmptyState, ErrorState } from '../components/StateBlocks'
 import UserSearchBar from '../components/UserSearchBar'
 import { api } from '../lib/api'
-import type { UserPage } from '../lib/types'
+import type { PublicUserPage } from '../lib/types'
 
 // Whole rows at common widths: 24 on desktop, 12 on phones.
 function pageSize(): number {
@@ -16,7 +16,7 @@ function pageSize(): number {
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; data: UserPage }
+  | { status: 'ready'; data: PublicUserPage }
 
 function parsePage(value: string | null): number {
   const n = Number(value)
@@ -50,7 +50,7 @@ export default function UsersPage() {
     if (q) query.set('q', q)
 
     api
-      .get<UserPage>(`/users?${query.toString()}`)
+      .get<PublicUserPage>(`/users?${query.toString()}`)
       .then((data) => {
         if (!ignore) setState({ status: 'ready', data })
       })
