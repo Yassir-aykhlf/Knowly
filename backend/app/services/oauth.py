@@ -274,6 +274,8 @@ async def resolve_google_account(
     subject: str,
     email: str,
 ) -> tuple[str, str | None]:
+    email = normalize_email(email)
+
     result = await db.execute(
         select(User).where(
             User.oauth_provider == "google",

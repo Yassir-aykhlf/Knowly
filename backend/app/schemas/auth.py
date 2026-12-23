@@ -14,9 +14,16 @@ class PasswordInputModel(BaseModel):
         return value
 
 
-class RegisterIn(PasswordInputModel):
+class EmailPasswordInputModel(PasswordInputModel):
     email: EmailStr
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def strip_email(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+class RegisterIn(EmailPasswordInputModel):
     username: str = Field(
         min_length=3,
         max_length=30,
@@ -44,8 +51,7 @@ class RegisterIn(PasswordInputModel):
         return value
 
 
-class LoginIn(PasswordInputModel):
-    email: EmailStr
+class LoginIn(EmailPasswordInputModel):
     password: str
 
 
