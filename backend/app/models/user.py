@@ -60,4 +60,8 @@ class User(Base):
             "bio IS NULL OR char_length(bio) <= 500", name="ck_users_bio_len"
         ),
         CheckConstraint("role IN ('user', 'admin')", name="ck_users_role"),
+        CheckConstraint(
+            "email IS NULL OR email = lower(trim(email))",
+            name="ck_users_email_normalized",
+        ),
     )
